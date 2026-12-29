@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { ChevronRight, Map, MapPin, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { providers } from "@/lib/queries"
+import { cn } from "@/lib/utils"
 import { STALE_AFTER_MS, type Provider } from "@/lib/operations"
 import { QueryState } from "./query-state"
 import { StatusPill } from "./status"
@@ -93,7 +94,11 @@ export function ProviderMap() {
                   type="button"
                   aria-label={`Locate ${provider.name}`}
                   aria-pressed={selectedId === provider.id}
-                  className={`map-marker ${statusClass[provider.status]}${age(provider) >= STALE_AFTER_MS ? "stale" : ""}`}
+                  className={cn(
+                    "map-marker",
+                    statusClass[provider.status],
+                    age(provider) >= STALE_AFTER_MS && "stale"
+                  )}
                   style={{
                     left: `${((provider.location.lng + 122.462) / 0.063) * 100}%`,
                     top: `${((37.787 - provider.location.lat) / 0.046) * 100}%`,

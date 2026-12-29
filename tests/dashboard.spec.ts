@@ -180,6 +180,9 @@ test("mobile provider map reports stale locations and reconnects to an updated A
   await expect(
     page.getByRole("button", { name: /^6 Jamie Cole/ })
   ).toContainText("Stale")
+  const staleMarker = page.getByRole("button", { name: "Locate Jamie Cole" })
+  await expect(staleMarker).toHaveClass(/\boffline\b/)
+  await expect(staleMarker).toHaveClass(/\bstale\b/)
   await page.getByRole("button", { name: "Locate Jordan Lee" }).click()
   await expect(page.locator(".map-selection")).toContainText("Jordan Lee")
   await page.getByRole("button", { name: "Zoom in" }).click()
