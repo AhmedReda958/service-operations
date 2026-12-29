@@ -31,7 +31,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Vitest checks seed coverage, search, filtering, pagination, cancellation conflicts, simulation, and event replay. Playwright checks both roles, invalid cancellations, expired sessions, list error recovery, and live reconnection on a mobile viewport. Browser tests start a separate server on port 3100 with simulation disabled so the request fixtures remain stable. The reconnect test changes a request through a second signed-in session and verifies that the first browser catches up.
+Vitest checks seed coverage, search, filtering, pagination, cancellation conflicts, simulation, and event replay. Playwright checks both roles, invalid cancellations, expired sessions, list error recovery, and live reconnection on a mobile viewport. Browser tests start a separate server on port 3100 with simulation disabled so the request fixtures remain stable. The viewer checks reuse one sign-in session to stay within the demo rate limit. The reconnect test changes a request through a second signed-in session and verifies that the first browser catches up.
 
 ## Architecture
 

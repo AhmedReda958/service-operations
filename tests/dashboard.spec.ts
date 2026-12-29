@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 import { demoAccounts, demoPassword } from "../lib/demo-accounts"
 
 const origin = "http://localhost:3100"
+let viewerCookies: Awaited<ReturnType<BrowserContext["cookies"]>>
 
 async function signIn(
   page: Page,
@@ -10,6 +11,24 @@ async function signIn(
   await page.goto("/sign-in")
   await page.getByRole("button", { name: role }).click()
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
+  await expect(
+    page.getByRole("heading", { name: "Operations overview" })
+  ).toBeVisible()
+}
+
+test.beforeAll(async ({ browser }) => {
+  const session = await browser.newPage({ baseURL: origin })
+  try {
+    await signIn(session, "Read-only Viewer")
+    viewerCookies = await session.context().cookies(origin)
+  } finally {
+    await session.close()
+  }
+})
+
+async function openViewerDashboard(page: Page) {
+  await page.context().addCookies(viewerCookies)
+  await page.goto("/dashboard")
   await expect(
     page.getByRole("heading", { name: "Operations overview" })
   ).toBeVisible()
@@ -86,7 +105,7 @@ test("admin signs in, reads request coordinates, confirms cancellation, and sign
 test("viewer can read details and the API forbids cancellation", async ({
   page,
 }) => {
-  await signIn(page, "Read-only Viewer")
+  await openViewerDashboard(page)
   await page.getByRole("button", { name: "SR-1039" }).click()
   const dialog = page.getByRole("dialog", { name: "Request SR-1039" })
   await expect(dialog.getByText("Pending", { exact: true })).toBeVisible()
@@ -113,7 +132,7 @@ test("request list recovers from a failed fetch and supports status, sort, pagin
   await page.route(list, (route) =>
     route.fulfill({ status: 503, json: { message: "Test outage" } })
   )
-  await signIn(page, "Read-only Viewer")
+  await openViewerDashboard(page)
   await expect(
     page.getByRole("alert").filter({ hasText: "temporarily unavailable" })
   ).toBeVisible()
@@ -143,7 +162,7 @@ test("protected routes redirect and an expired session returns to sign-in", asyn
   await page.goto("/dashboard")
   await expect(page).toHaveURL(/\/sign-in$/)
   expect((await page.request.get("/api/requests")).status()).toBe(401)
-  await signIn(page, "Read-only Viewer")
+  await openViewerDashboard(page)
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible()
   await page.context().clearCookies()
   await expect(
@@ -156,7 +175,7 @@ test("mobile provider map reports stale locations and reconnects to an updated A
   playwright,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await signIn(page, "Read-only Viewer")
+  await openViewerDashboard(page)
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible()
   await expect(
     page.getByRole("button", { name: /^6 Jamie Cole/ })
