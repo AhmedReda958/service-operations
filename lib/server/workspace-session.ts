@@ -1,11 +1,14 @@
+import "server-only"
+
+import { cache } from "react"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { Dashboard } from "@/components/dashboard"
-import { getOperator } from "@/lib/server/auth"
+import { getOperator } from "./auth"
 
-export default async function DashboardPage() {
+export const requireWorkspaceOperator = cache(async () => {
   const requestHeaders = await headers()
   const operator = await getOperator(requestHeaders)
+
   if (!operator) {
     redirect(
       requestHeaders.get("cookie")?.includes("relay.session_token=")
@@ -13,5 +16,6 @@ export default async function DashboardPage() {
         : "/sign-in"
     )
   }
-  return <Dashboard operator={operator} />
-}
+
+  return operator
+})

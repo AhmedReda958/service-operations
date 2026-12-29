@@ -122,7 +122,7 @@ select {
   flex-shrink: 0;
 }
 .sidebar nav a:hover,
-.sidebar nav .nav-overview {
+.sidebar nav [aria-current="page"] {
   background: #1e3256;
   color: #f0f5ff;
 }
@@ -261,7 +261,7 @@ select {
 .dashboard-grid {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(294px, 33%);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 .summary-grid {
@@ -516,18 +516,15 @@ select {
   color: #932837;
 }
 
-.map-icon {
-  background: #edf2fc;
-  color: #385c9c;
-  border-radius: 8px;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
+.provider-table-heading {
+  flex-wrap: wrap;
+}
+.map-panel {
+  padding-top: 14px;
 }
 .map-plot {
   position: relative;
-  height: 215px;
+  height: clamp(340px, 54vh, 580px);
   isolation: isolate;
   margin: 0 14px;
   overflow: hidden;
@@ -975,24 +972,16 @@ select {
   gap: 12px;
 }
 
-@media (max-width: 1180px) {
-  .dashboard-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .map-plot {
-    height: 260px;
-  }
-  .provider-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 12px;
-  }
-  .provider-list li + li {
-    border-top: 0;
-  }
-  .provider-list li {
-    border-bottom: 1px solid #edf1f6;
-  }
+.provider-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.provider-list li + li {
+  border-top: 0;
+}
+.provider-list li {
+  border-bottom: 1px solid #edf1f6;
 }
 @media (max-width: 720px) {
   .workspace {
@@ -1013,6 +1002,7 @@ select {
     margin: 0;
   }
   .sidebar nav {
+    flex-wrap: wrap;
     order: 1;
     display: flex;
     flex: 0 0 100%;
@@ -1076,7 +1066,7 @@ select {
     grid-template-columns: 1fr;
   }
   .map-plot {
-    height: 215px;
+    height: 330px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

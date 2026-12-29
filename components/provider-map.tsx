@@ -1,52 +1,33 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { ChevronRight, Map, MapPin, Minus, Plus } from "lucide-react"
+import { useState } from "react"
+import { ChevronRight, MapPin, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { providers } from "@/lib/queries"
+import { useProviderLocations } from "@/hooks/use-provider-locations"
 import { cn } from "@/lib/utils"
-import { STALE_AFTER_MS, type Provider } from "@/lib/operations"
+import { STALE_AFTER_MS } from "@/lib/operations"
+import { ProviderLocationAge } from "./provider-location-age"
 import { QueryState } from "./query-state"
 import { StatusPill } from "./status"
 
-const ageLabel = (age: number) =>
-  age < 10
-    ? "Just now"
-    : age < 60
-      ? `${age}s ago`
-      : `${Math.floor(age / 60)}m ago`
 const statusClass = {
   Available: "available",
   "On a job": "busy",
   Offline: "offline",
 }
 
-export function ProviderMap() {
-  const query = useQuery(providers)
-  const [selectedId, setSelected] = useState<string | null>(null)
+export function ProviderMap({
+  initialProviderId,
+}: {
+  initialProviderId: string | null
+}) {
+  const { query, age } = useProviderLocations()
+  const [selectedId, setSelected] = useState(initialProviderId)
   const [zoom, setZoom] = useState(1)
-  const [now, setNow] = useState(0)
-
-  useEffect(() => {
-    const tick = () => setNow(Date.now())
-    const initial = setTimeout(tick, 0)
-    const interval = setInterval(tick, 1_000)
-    return () => {
-      clearInterval(interval)
-      clearTimeout(initial)
-    }
-  }, [])
-
   const data = query.data
   const selected = data?.providers.find(
     (provider) => provider.id === selectedId
   )
-  const serverNow = data
-    ? Date.parse(data.serverTime) + Math.max(0, now - query.dataUpdatedAt)
-    : now
-  const age = (provider: Provider) =>
-    Math.max(0, serverNow - Date.parse(provider.updatedAt))
   const active =
     data?.providers.filter((provider) => provider.status !== "Offline")
       .length ?? 0
@@ -55,17 +36,8 @@ export function ProviderMap() {
     <section
       className="panel map-panel"
       id="providers"
-      aria-labelledby="providers-title"
+      aria-label="Provider locations"
     >
-      <div className="panel-heading map-heading">
-        <div>
-          <h2 id="providers-title">Provider map</h2>
-          <p>Live locations in San Francisco</p>
-        </div>
-        <span className="map-icon">
-          <Map size={17} aria-hidden="true" />
-        </span>
-      </div>
       <QueryState
         loading={query.isPending}
         error={query.error}
@@ -169,10 +141,10 @@ export function ProviderMap() {
                   </span>
                   <span className="provider-name">
                     <strong>{provider.name}</strong>
-                    <time dateTime={provider.updatedAt}>
-                      {age(provider) >= STALE_AFTER_MS ? "Stale · " : ""}
-                      {ageLabel(Math.floor(age(provider) / 1_000))}
-                    </time>
+                    <ProviderLocationAge
+                      updatedAt={provider.updatedAt}
+                      age={age(provider)}
+                    />
                   </span>
                   <StatusPill status={provider.status} />
                   <ChevronRight size={14} aria-hidden="true" />

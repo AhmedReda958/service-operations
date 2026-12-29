@@ -1,17 +1,56 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { LayoutGrid, ListChecks, LogOut, MapPinned, Radio } from "lucide-react"
+import {
+  LayoutGrid,
+  ListChecks,
+  LogOut,
+  MapPinned,
+  Radio,
+  Users,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useOperationsFeed } from "@/hooks/use-operations-feed"
 import { api } from "@/lib/api-client"
 import { roleLabels, type Operator } from "@/lib/operations"
-import { ProviderMap } from "./provider-map"
 import { RelayBrand } from "./relay-brand"
-import { Requests } from "./requests"
 
-export function Dashboard({ operator }: { operator: Operator }) {
+const pages = {
+  "/dashboard": {
+    title: "Operations overview",
+    label: "Overview",
+    description: "Monitor and manage service requests.",
+  },
+  "/providers": {
+    title: "Providers",
+    label: "Providers",
+    description:
+      "View all providers, their status, and their latest reported location.",
+  },
+  "/providers/map": {
+    title: "Provider map",
+    label: "Provider map",
+    description: "Explore live provider locations in San Francisco.",
+  },
+} as const
+
+const navigation = [
+  { href: "/dashboard", label: "Overview", icon: LayoutGrid },
+  { href: "/dashboard#requests", label: "Requests", icon: ListChecks },
+  { href: "/providers", label: "Providers", icon: Users },
+  { href: "/providers/map", label: "Provider map", icon: MapPinned },
+] as const
+
+export function Workspace({
+  operator,
+  children,
+}: {
+  operator: Operator
+  children: ReactNode
+}) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -26,12 +65,20 @@ export function Dashboard({ operator }: { operator: Operator }) {
   )
   return (
     <QueryClientProvider client={client}>
-      <Workspace operator={operator} />
+      <WorkspaceFrame operator={operator}>{children}</WorkspaceFrame>
     </QueryClientProvider>
   )
 }
 
-function Workspace({ operator }: { operator: Operator }) {
+function WorkspaceFrame({
+  operator,
+  children,
+}: {
+  operator: Operator
+  children: ReactNode
+}) {
+  const path = usePathname()
+  const page = pages[path as keyof typeof pages] ?? pages["/dashboard"]
   const connection = useOperationsFeed()
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState("")
@@ -58,23 +105,27 @@ function Workspace({ operator }: { operator: Operator }) {
   return (
     <div className="workspace" id="overview">
       <a className="skip-link" href="#workspace-content">
-        Skip to dashboard
+        Skip to content
       </a>
       <aside className="sidebar">
-        <a href="#overview" className="brand-link" aria-label="Relay overview">
+        <Link
+          href="/dashboard"
+          className="brand-link"
+          aria-label="Relay overview"
+        >
           <RelayBrand />
-        </a>
+        </Link>
         <nav aria-label="Workspace">
           <span className="nav-label">WORKSPACE</span>
-          <a href="#overview" className="nav-overview">
-            <LayoutGrid /> <span>Overview</span>
-          </a>
-          <a href="#requests">
-            <ListChecks /> <span>Requests</span>
-          </a>
-          <a href="#providers">
-            <MapPinned /> <span>Providers</span>
-          </a>
+          {navigation.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+            >
+              <Icon aria-hidden="true" /> <span>{label}</span>
+            </Link>
+          ))}
         </nav>
         <div className="sidebar-account">
           <div className="account-info">
@@ -108,15 +159,15 @@ function Workspace({ operator }: { operator: Operator }) {
           <div>
             <span>Workspace</span>
             <ChevronSeparator />
-            <strong>Overview</strong>
+            <strong>{page.label}</strong>
           </div>
           <span className="workspace-mode">Demo workspace</span>
         </header>
         <div className="workspace-content">
           <div className="workspace-heading">
             <div>
-              <h1>Operations overview</h1>
-              <p>Monitor service requests and provider activity.</p>
+              <h1>{page.title}</h1>
+              <p>{page.description}</p>
             </div>
             <div
               className={`connection connection-${connection.toLowerCase()}`}
@@ -126,10 +177,7 @@ function Workspace({ operator }: { operator: Operator }) {
               {connection === "Live" ? "Live updates" : connection}
             </div>
           </div>
-          <div className="dashboard-grid">
-            <Requests role={operator.role} />
-            <ProviderMap />
-          </div>
+          {children}
         </div>
       </main>
     </div>

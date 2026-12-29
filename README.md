@@ -19,6 +19,8 @@ Open [http://localhost:3000](http://localhost:3000). If you change the host or p
 | Operations Admin | `admin@relay.example` | `Relay-Demo-2026!` | View requests and providers, cancel pending requests |
 | Read-only Viewer | `viewer@relay.example` | `Relay-Demo-2026!` | View requests and providers |
 
+Use **Providers** for the complete provider table and **Provider map** for live locations. The table links directly to each provider’s marker. The overview focuses on service requests.
+
 To run a production build locally, use `npm run build` followed by `npm start`.
 
 ## Tests

@@ -159,8 +159,10 @@ test("request list recovers from a failed fetch and supports status, sort, pagin
 test("protected routes redirect and an expired session returns to sign-in", async ({
   page,
 }) => {
-  await page.goto("/dashboard")
-  await expect(page).toHaveURL(/\/sign-in$/)
+  for (const path of ["/dashboard", "/providers", "/providers/map"]) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/sign-in$/)
+  }
   expect((await page.request.get("/api/requests")).status()).toBe(401)
   await openViewerDashboard(page)
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible()
@@ -170,12 +172,47 @@ test("protected routes redirect and an expired session returns to sign-in", asyn
   ).toBeVisible({ timeout: 12_000 })
 })
 
+test("providers have separate table and map views with direct marker links", async ({
+  page,
+}) => {
+  await openViewerDashboard(page)
+  await expect(
+    page.getByRole("table", { name: "Service requests" })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Locate Jordan Lee" })
+  ).toHaveCount(0)
+
+  await page.getByRole("link", { name: "Providers", exact: true }).click()
+  await expect(page).toHaveURL(/\/providers$/)
+  const table = page.getByRole("table", { name: "All providers" })
+  await expect(table.getByRole("row")).toHaveCount(7)
+  await expect(
+    table.getByRole("row").filter({ hasText: "Jamie Cole" })
+  ).toContainText("Stale")
+  await expect(
+    page.getByRole("link", { name: "Providers", exact: true })
+  ).toHaveAttribute("aria-current", "page")
+  await table.getByRole("link", { name: "Show Jordan Lee on map" }).click()
+  await expect(page).toHaveURL(/\/providers\/map\?provider=P-1$/)
+  await expect(
+    page.getByRole("heading", { name: "Provider map", level: 1 })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Locate Jordan Lee" })
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(page.locator(".map-selection")).toContainText("Jordan Lee")
+  await expect(table).toHaveCount(0)
+})
+
 test("mobile provider map reports stale locations and reconnects to an updated API snapshot", async ({
   page,
   playwright,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openViewerDashboard(page)
+  await page.getByRole("link", { name: "Provider map", exact: true }).click()
+  await expect(page).toHaveURL(/\/providers\/map$/)
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible()
   await expect(
     page.getByRole("button", { name: /^6 Jamie Cole/ })
@@ -187,6 +224,14 @@ test("mobile provider map reports stale locations and reconnects to an updated A
   await expect(page.locator(".map-selection")).toContainText("Jordan Lee")
   await page.getByRole("button", { name: "Zoom in" }).click()
   await expect(page.getByRole("button", { name: "Zoom out" })).toBeEnabled()
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390
+  )
+  await page.getByRole("link", { name: "Overview", exact: true }).click()
+  await expect(
+    page.getByRole("heading", { name: "Operations overview" })
+  ).toBeVisible()
 
   const feed = "**/api/events?*"
   await page.route(feed, (route) => route.abort())
