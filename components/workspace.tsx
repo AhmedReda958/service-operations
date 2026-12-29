@@ -22,7 +22,7 @@ const pages = {
   "/dashboard": {
     title: "Operations overview",
     label: "Overview",
-    description: "Monitor and manage service requests.",
+    description: "Track live providers and manage service requests.",
   },
   "/providers": {
     title: "Providers",

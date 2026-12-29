@@ -172,16 +172,25 @@ test("protected routes redirect and an expired session returns to sign-in", asyn
   ).toBeVisible({ timeout: 12_000 })
 })
 
-test("providers have separate table and map views with direct marker links", async ({
+test("the overview opens with the map and provider links still open the dedicated map", async ({
   page,
 }) => {
-  await openViewerDashboard(page)
+  await page.context().addCookies(viewerCookies)
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/dashboard$/)
+  const overviewMap = page.getByRole("region", {
+    name: /Interactive street map/,
+  })
   await expect(
-    page.getByRole("table", { name: "Service requests" })
+    overviewMap.getByRole("button", { name: "Locate Jordan Lee" })
   ).toBeVisible()
-  await expect(
-    page.getByRole("button", { name: "Locate Jordan Lee" })
-  ).toHaveCount(0)
+  const requests = page.getByRole("table", { name: "Service requests" })
+  await expect(requests).toBeVisible()
+  const [mapBounds, requestBounds] = await Promise.all([
+    overviewMap.boundingBox(),
+    requests.boundingBox(),
+  ])
+  expect(mapBounds!.y + mapBounds!.height).toBeLessThan(requestBounds!.y)
 
   await page.getByRole("link", { name: "Providers", exact: true }).click()
   await expect(page).toHaveURL(/\/providers$/)
