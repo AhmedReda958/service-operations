@@ -186,6 +186,12 @@ test("providers have separate table and map views with direct marker links", asy
   await page.getByRole("link", { name: "Providers", exact: true }).click()
   await expect(page).toHaveURL(/\/providers$/)
   const table = page.getByRole("table", { name: "All providers" })
+  const totals = page.getByRole("region", { name: "Provider status overview" })
+  await expect(totals).toContainText(/Available\s*3/)
+  await expect(totals).toContainText(/In service\s*2/)
+  await expect(totals).toContainText(/Offline\s*1/)
+  await expect(totals).toContainText(/Stale locations\s*1/)
+  await expect(page.getByText("Demo workspace", { exact: true })).toHaveCount(0)
   await expect(table.getByRole("row")).toHaveCount(7)
   await expect(
     table.getByRole("row").filter({ hasText: "Jamie Cole" })
@@ -201,8 +207,39 @@ test("providers have separate table and map views with direct marker links", asy
   await expect(
     page.getByRole("button", { name: "Locate Jordan Lee" })
   ).toHaveAttribute("aria-pressed", "true")
-  await expect(page.locator(".map-selection")).toContainText("Jordan Lee")
+  await expect(page.locator(".map-selection")).toContainText("Linda Street")
+  await expect(
+    page.getByRole("link", { name: /OpenStreetMap contributors/ })
+  ).toBeVisible()
+  const canvas = page
+    .getByRole("region", { name: /Interactive street map/ })
+    .locator("canvas")
+  await expect
+    .poll(() =>
+      canvas.evaluate((surface: HTMLCanvasElement) => {
+        const pixels = surface
+          .getContext("2d")!
+          .getImageData(0, 0, surface.width, surface.height).data
+        const colors = new Set<number>()
+        for (let offset = 0; offset < pixels.length; offset += 109 * 4) {
+          colors.add(
+            (pixels[offset] << 16) |
+              (pixels[offset + 1] << 8) |
+              pixels[offset + 2]
+          )
+          if (colors.size > 10) return true
+        }
+        return false
+      })
+    )
+    .toBe(true)
   await expect(table).toHaveCount(0)
+  await page.getByRole("button", { name: "Reset map view" }).click()
+  await expect(
+    page
+      .getByRole("region", { name: /Interactive street map/ })
+      .getByRole("button", { name: /^Locate / })
+  ).toHaveCount(6)
 })
 
 test("mobile provider map reports stale locations and reconnects to an updated API snapshot", async ({

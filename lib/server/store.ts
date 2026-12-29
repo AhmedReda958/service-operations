@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { positionOnStreet, type ProviderRouteId } from "../provider-routes"
 import {
   sortFields,
   statuses,
@@ -27,14 +28,19 @@ const names = [
   "Avery Kim",
   "Remy Lewis",
 ]
-const providerNames = [
-  "Jordan Lee",
-  "Riley Morgan",
-  "Casey Park",
-  "Taylor Shaw",
-  "Alex Rivera",
-  "Jamie Cole",
-]
+const providerSeeds = [
+  ["P-1", "Jordan Lee", "Available", 44],
+  ["P-2", "Riley Morgan", "On a job", 60],
+  ["P-3", "Casey Park", "Available", 48],
+  ["P-4", "Taylor Shaw", "On a job", 56],
+  ["P-5", "Alex Rivera", "Available", 40],
+  ["P-6", "Jamie Cole", "Offline", 0],
+] as const satisfies readonly (readonly [
+  ProviderRouteId,
+  string,
+  ProviderStatus,
+  number,
+])[]
 const interval = 8_000
 const historyLimit = 100
 const iso = (time: number) => new Date(time).toISOString()
@@ -73,25 +79,16 @@ export function createOperationsStore(clock = Date.now, simulate = true) {
   let tick = 0
   let sequence = 0
   const history: OperationsEvent[] = []
-  const providers = providerNames.map((name, index): Provider => ({
-    id: `P-${index + 1}`,
-    name,
-    status: (
-      [
-        "Available",
-        "On a job",
-        "Available",
-        "On a job",
-        "Available",
-        "Offline",
-      ] as const
-    )[index],
-    location: point(
-      37.751 + ((index * 7) % 31) / 1_000,
-      -122.452 + ((index * 13) % 46) / 1_000
-    ),
-    updatedAt: iso(start - (index === 5 ? 95_000 : index * 2_500)),
-  }))
+  const providers = providerSeeds.map(
+    ([id, name, status], index): Provider => ({
+      id,
+      name,
+      status,
+      ...positionOnStreet(id, 0),
+      traveledMeters: 0,
+      updatedAt: iso(start - (status === "Offline" ? 95_000 : index * 2_500)),
+    })
+  )
   const requests = new Map(
     Array.from({ length: 40 }, (_, index) => {
       const status =
@@ -108,7 +105,7 @@ export function createOperationsStore(clock = Date.now, simulate = true) {
         customer: names[index % names.length],
         provider:
           status === "Completed" || status === "Accepted"
-            ? providerNames[index % 5]
+            ? providerSeeds[index % 5][1]
             : null,
         status,
         pickup: point(
@@ -146,15 +143,11 @@ export function createOperationsStore(clock = Date.now, simulate = true) {
     const timestamp = iso(now)
     for (const [index, provider] of providers.entries()) {
       if (provider.status === "Offline") continue
-      provider.location = point(
-        37.751 +
-          ((index * 7) % 31) / 1_000 +
-          Math.sin((tick + index) / 3) * 0.0018,
-        -122.452 +
-          ((index * 13) % 46) / 1_000 +
-          Math.cos((tick + index) / 3) * 0.0021
-      )
-      provider.updatedAt = timestamp
+      const [id, , , distancePerTick] = providerSeeds[index]
+      provider.traveledMeters += distancePerTick
+      Object.assign(provider, positionOnStreet(id, provider.traveledMeters), {
+        updatedAt: timestamp,
+      })
       record(provider.id, timestamp, {
         type: "provider",
         status: provider.status,
@@ -169,7 +162,7 @@ export function createOperationsStore(clock = Date.now, simulate = true) {
       )
     if (!current) return
     current.status = current.status === "Pending" ? "Accepted" : "Completed"
-    current.provider ??= providerNames[tick % 5]
+    current.provider ??= providerSeeds[tick % 5][1]
     current.updatedAt = timestamp
     record(current.id, timestamp, { type: "request", status: current.status })
   }
@@ -254,9 +247,7 @@ export function createOperationsStore(clock = Date.now, simulate = true) {
 }
 
 const processState = globalThis as typeof globalThis & {
-  operationsStore?: ReturnType<typeof createOperationsStore>
+  streetOperationsStore?: ReturnType<typeof createOperationsStore>
 }
-export const store = (processState.operationsStore ??= createOperationsStore(
-  Date.now,
-  process.env.RELAY_SIMULATOR !== "off"
-))
+export const store = (processState.streetOperationsStore ??=
+  createOperationsStore(Date.now, process.env.RELAY_SIMULATOR !== "off"))

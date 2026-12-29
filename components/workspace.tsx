@@ -33,7 +33,8 @@ const pages = {
   "/providers/map": {
     title: "Provider map",
     label: "Provider map",
-    description: "Explore live provider locations in San Francisco.",
+    description:
+      "Track live provider locations in San Francisco’s Mission District.",
   },
 } as const
 
@@ -161,7 +162,6 @@ function WorkspaceFrame({
             <ChevronSeparator />
             <strong>{page.label}</strong>
           </div>
-          <span className="workspace-mode">Demo workspace</span>
         </header>
         <div className="workspace-content">
           <div className="workspace-heading">

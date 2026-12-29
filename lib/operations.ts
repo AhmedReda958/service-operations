@@ -18,6 +18,8 @@ export type Provider = {
   name: string
   status: ProviderStatus
   location: Point
+  street: string
+  traveledMeters: number
   updatedAt: string
 }
 export type ServiceRequest = {

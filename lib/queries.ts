@@ -8,7 +8,7 @@ import type {
 } from "./operations"
 
 export const requestQueries = ["requests"] as const
-export const providerQueries = ["providers"] as const
+export const providerQueries = ["providers", "street-locations"] as const
 
 export function requestList(filters: RequestFilters) {
   const params = new URLSearchParams({

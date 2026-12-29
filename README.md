@@ -40,7 +40,7 @@ Vitest checks seed coverage, search, filtering, pagination, cancellation conflic
 - **App Router and shadcn/ui** render the sign-in and dashboard screens. The server verifies the session before rendering the dashboard. The client uses TanStack Query for data and mutation state. TanStack Table manages the row and column model while the API applies filtering, sorting, and pagination.
 - **Next.js route handlers** use one in-memory operations store per running process. The store starts with 40 synthetic requests and six synthetic providers. Summary counts cover the entire queue. Search matches request ID, customer, and provider. Cancelled requests stay in the queue with their audit timestamps.
 - **Better Auth** issues and verifies sessions using in-memory SQLite through Node.js. The app seeds two accounts when auth first initializes and resolves roles on the server. The public API exposes sign-in, current user, and sign-out. It does not expose account creation.
-- **Location view** projects simulated latitude and longitude onto an illustrative San Francisco grid. Markers and list entries are keyboard-selectable and show coordinates, status, and age. The grid does not use street tiles or provide navigation.
+- **Location view** renders a bundled OpenStreetMap extract of the Mission District, including street names, building footprints, and parks. The simulator drives each active provider around a fixed street circuit. Marker animation follows that same circuit through turns. The map can pan and zoom without a map service or API key. See [map data and licensing](public/maps/README.md).
 
 ### API
 
