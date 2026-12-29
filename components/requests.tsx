@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   flexRender,
@@ -81,51 +81,56 @@ export function Requests({ role }: { role: Role }) {
     setFilters((current) => ({ ...current, page: 1, ...patch }))
   }
 
-  const columns: ColumnDef<ServiceRequest>[] = [
-    {
-      accessorKey: "id",
-      header: "Request ID",
-      cell: ({ row }) => (
-        <button
-          className="request-link"
-          type="button"
-          onClick={(event) => {
-            lastTrigger.current = event.currentTarget
-            setSelected(row.original.id)
-          }}
-        >
-          {row.original.id}
-          <ArrowUpRight size={12} aria-hidden="true" />
-        </button>
-      ),
-    },
-    {
-      accessorKey: "customer",
-      header: "Customer",
-      cell: ({ row }) => <strong>{row.original.customer}</strong>,
-    },
-    {
-      accessorKey: "provider",
-      header: "Provider",
-      cell: ({ row }) =>
-        row.original.provider ?? <span className="unassigned">Unassigned</span>,
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => <StatusPill status={row.original.status} />,
-    },
-    {
-      accessorKey: "createdAt",
-      header: "Created",
-      cell: ({ row }) => displayDate(row.original.createdAt),
-    },
-    {
-      accessorKey: "updatedAt",
-      header: "Last updated",
-      cell: ({ row }) => displayDate(row.original.updatedAt),
-    },
-  ]
+  const columns = useMemo<ColumnDef<ServiceRequest>[]>(
+    () => [
+      {
+        accessorKey: "id",
+        header: "Request ID",
+        cell: ({ row }) => (
+          <button
+            className="request-link"
+            type="button"
+            onClick={(event) => {
+              lastTrigger.current = event.currentTarget
+              setSelected(row.original.id)
+            }}
+          >
+            {row.original.id}
+            <ArrowUpRight size={12} aria-hidden="true" />
+          </button>
+        ),
+      },
+      {
+        accessorKey: "customer",
+        header: "Customer",
+        cell: ({ row }) => <strong>{row.original.customer}</strong>,
+      },
+      {
+        accessorKey: "provider",
+        header: "Provider",
+        cell: ({ row }) =>
+          row.original.provider ?? (
+            <span className="unassigned">Unassigned</span>
+          ),
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => <StatusPill status={row.original.status} />,
+      },
+      {
+        accessorKey: "createdAt",
+        header: "Created",
+        cell: ({ row }) => displayDate(row.original.createdAt),
+      },
+      {
+        accessorKey: "updatedAt",
+        header: "Last updated",
+        cell: ({ row }) => displayDate(row.original.updatedAt),
+      },
+    ],
+    []
+  )
 
   // TanStack Table owns the column and row model; the API owns data transforms.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -339,13 +344,12 @@ export function Requests({ role }: { role: Role }) {
         <RequestDetails
           id={selected}
           role={role}
-          close={() => {
-            setSelected(null)
-            requestAnimationFrame(() => {
-              if (lastTrigger.current?.isConnected) lastTrigger.current.focus()
-              else searchInput.current?.focus()
-            })
-          }}
+          close={() => setSelected(null)}
+          finalFocus={() =>
+            lastTrigger.current?.isConnected
+              ? lastTrigger.current
+              : searchInput.current
+          }
         />
       )}
     </>

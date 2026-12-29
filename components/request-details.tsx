@@ -28,13 +28,16 @@ export function RequestDetails({
   id,
   role,
   close,
+  finalFocus,
 }: {
   id: string
   role: Role
   close: () => void
+  finalFocus: () => HTMLElement | null
 }) {
   const query = useQuery(requestDetails(id))
   const client = useQueryClient()
+  const [open, setOpen] = useState(true)
   const [confirming, setConfirming] = useState(false)
   const [cancelled, setCancelled] = useState(false)
   const mutation = useMutation({
@@ -61,14 +64,18 @@ export function RequestDetails({
 
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !mutation.isPending) close()
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!mutation.isPending) setOpen(nextOpen)
+      }}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) close()
       }}
     >
       <DialogContent
         className="request-dialog"
         showCloseButton={!mutation.isPending}
+        finalFocus={finalFocus}
       >
         <DialogHeader>
           <DialogTitle>Request {id}</DialogTitle>

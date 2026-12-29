@@ -38,8 +38,15 @@ test("admin signs in, reads request coordinates, confirms cancellation, and sign
   page,
 }) => {
   await signIn(page, "Operations Admin")
-  await page.getByRole("button", { name: "SR-1040" }).click()
+  const requestButton = page.getByRole("button", { name: "SR-1040" })
+  await requestButton.press("Enter")
   const dialog = page.getByRole("dialog", { name: "Request SR-1040" })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(requestButton).toBeFocused()
+
+  await requestButton.press("Enter")
   await expect(dialog.getByText("Pickup coordinates")).toBeVisible()
   await expect(dialog.getByText("Destination coordinates")).toBeVisible()
   await dialog.getByRole("button", { name: "Cancel request" }).click()
