@@ -2,6 +2,8 @@
 
 Relay is a local service request dashboard for operations staff. It tracks request status, lets an operations admin cancel a pending request, and shows provider locations on an interactive coordinate map.
 
+![Relay Operations overview showing the live provider map, status totals, and service requests](docs/overview.png)
+
 ## Run locally
 
 Use Node.js 24 or newer and npm. No external database, map key, or company API is needed.
